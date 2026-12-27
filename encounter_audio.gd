@@ -18,7 +18,8 @@ static func synthesize(cue: String) -> AudioStreamWAV:
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = 22050
-	var duration: float = {"step":0.29,"grab":2.46,"wet":0.54,"thunder":2.9,"hiss":0.65}[cue]
+	var duration: float = {"step":0.29,"grab":2.46,"wet":0.54,"thunder":2.9,"hiss":0.65,
+		"key":0.54,"steel":2.35,"knock":1.8}[cue]
 	var bytes := PackedByteArray()
 	bytes.resize(2*int(duration*clip.mix_rate))
 	var rng := RandomNumberGenerator.new()
@@ -33,6 +34,17 @@ static func synthesize(cue: String) -> AudioStreamWAV:
 		mid += 0.23*(noise-mid)
 		var sample := 0.0
 		match cue:
+			"key":
+				var strike := t if t < 0.085 else t-0.085
+				sample = (0.25*sin(10380*t)+0.19*sin(15820*t)+mid)*exp(-17*strike)
+			"steel":
+				var stop := maxf(0,t-1.8)
+				var roll := sin(PI*minf(1,t/1.8))
+				sample = (3*low+0.12*mid+0.09*sin(590*t+sin(25*t)))*roll
+				sample += (mid+0.6*sin(405*t))*(exp(-22*t)+smoothstep(0,0.003,stop)*exp(-9*stop))
+			"knock":
+				var hit := t if t < 0.29 else (t-0.29 if t < 1.04 else t-1.04)
+				sample = (1.3*mid+sin(735*hit))*exp(-20*hit)+0.27*sin(401*hit)*exp(-6*hit)
 			"step":
 				sample = 0.65*sin(TAU*t*(90-105*t))*exp(-20*t)+mid*0.42*exp(-9*t)
 			"grab":

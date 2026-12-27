@@ -18,6 +18,7 @@ var body: StaticBody3D
 var batches := {}
 var cubes := {}
 var level := 0
+var access := preload("res://lab_access.gd").new()
 var rng := RandomNumberGenerator.new()
 const Flicker = preload("res://flicker.gd")
 var lamps: Array[Flicker] = []
@@ -46,6 +47,7 @@ func _ready() -> void:
 	grain.noise = noise
 	grain.seamless = true
 	prepare_tv()
+	add_child(access)
 	for i in 5:
 		level = i
 		body = StaticBody3D.new()
@@ -55,6 +57,9 @@ func _ready() -> void:
 		build_floor()
 		stairs()
 		haunting()
+		if level == 4:
+			access.build_gate(self)
+			preload("res://laboratory.gd").new().build(self)
 		flush()
 
 func solid(p: Vector3, size: Vector3, tilt := 0.0) -> void:
@@ -153,7 +158,11 @@ func build_floor() -> void:
 	box(Vector3(0,-0.1,0),Vector3(18,0.2,30),Color("655c50"),true)
 	if level == 4:
 		box(Vector3(0,3.2,0),Vector3(18,0.2,30),IRON,true)
-	wall(0,-15,18,0.18)
+		for side in [-1, 1]:
+			wall(side * 4.9, -15, 8.2, 0.18)
+		box(Vector3(0, 2.75, -15), Vector3(1.6, 0.7, 0.18), IRON, true)
+	else:
+		wall(0,-15,18,0.18)
 	wall(-5.4,15,7.2,0.18)
 	wall(5.4,15,7.2,0.18)
 	for i in range(-4,4):
@@ -195,6 +204,8 @@ func build_floor() -> void:
 	for j in 37:
 		box(Vector3(rng.randf_range(-1.6,1.6),0.012+j*0.0002,rng.randf_range(-14,14)),
 			Vector3(0.17,0.002,0.23),PLASTER,false,false,rng.randf_range(-2,2))
+	if level == 4:
+		return
 	sign_text(str(level+9),Vector3(0,2,-14.89),1.25,0,RED)
 	sign_text("Э Т А Ж",Vector3(0,1.1,-14.88),0.16)
 
@@ -269,6 +280,8 @@ func flat(s: int,z: float,num: int) -> void:
 	for h in [0.56,1.63]:
 		box(Vector3(s*2.46,h,hinge),Vector3(0.89,0.87,0.12),Color("442b26"))
 	box(Vector3(s*2.88,1,hinge),Vector3(0.08,0.08,0.27),Color("bd944a"))
+	if num == access.ROOMS[level]:
+		access.mount_key(self, s, door, hinge, flip)
 	# Separate the sleeping alcove from the living area.
 	wall(s*5.28,z+1.04*flip,0.14,3.87)
 	wall(s*9,z,0.17,6)
@@ -413,11 +426,12 @@ func haunting() -> void:
 		if level >= 3:
 			watcher(Vector3(-7,0,-12))
 		chair(Vector3(-0.74,0,11),1,true)
-		for i in level*9:
-			var x := rng.randf_range(-1.6,1.6)
-			var h := rng.randf_range(0.3,2.1)
-			box(Vector3(x,3.1-h/2,-14.895),Vector3(rng.randf_range(0.015,0.09),h,0.02),RED)
-		sign_text("DON'T TURN AROUND",Vector3(0,0.72,-14.84),0.21)
+		if level < 4:
+			for i in level*9:
+				var x := rng.randf_range(-1.6,1.6)
+				var h := rng.randf_range(0.3,2.1)
+				box(Vector3(x,3.1-h/2,-14.895),Vector3(rng.randf_range(0.015,0.09),h,0.02),RED)
+			sign_text("DON'T TURN AROUND",Vector3(0,0.72,-14.84),0.21)
 	if level >= 3:
 		for i in 7:
 			watcher(Vector3(1.27*(-1 if i%2 else 1),0,9-i*3))
@@ -430,10 +444,6 @@ func haunting() -> void:
 			chair(Vector3(sin(j*2.7),0,8-j*2.35),1,true)
 		for j in 5:
 			watcher(Vector3((j-2)*0.63,0,-13.6))
-		box(Vector3(0,1.15,-14.73),Vector3(1.34,2.3,0.18),DARK,true)
-		box(Vector3(0,1.1,-14.62),Vector3(1.14,2.2,0.05),RED,false,true)
-		sign_text("HOME",Vector3(0,1.65,-14.55),0.24)
-		lamp(Vector3(0,1.5,-14),ALARM,5,4)
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -458,7 +468,7 @@ func _process(delta: float) -> void:
 		var d := player.global_position.distance_to(ghost.global_position)
 		ghost.visible = d > 3.3 and d < 24
 		ghost.scale.y = 1.0+0.07*sin(elapsed*1.7+i)
-		if floor_id==4 and here.z < -10 and absf(here.x)<1.8 and absf(ghost.position.x)<1.8 and ghost.get_parent().name == "Floor13":
+		if floor_id==4 and -15 < here.z and here.z < -10 and absf(here.x)<1.8 and absf(ghost.position.x)<1.8 and ghost.get_parent().name == "Floor13":
 			ghost.visible = true
 			ghost.position.z = move_toward(ghost.position.z,here.z+2.6,delta*3.8)
 
@@ -488,5 +498,5 @@ func _physics_process(delta: float) -> void:
 	for monster in caretakers:
 		var same_floor := absf(player.global_position.y - monster.global_position.y) < STOREY * 0.5
 		var struck := flash.visible and (not monster.visible or monster.global_position.distance_to(flash.global_position)<flash.omni_range)
-		monster.encounter(delta, player, same_floor, struck)
+		monster.encounter(delta, player, same_floor and here.z > -15, struck)
 
