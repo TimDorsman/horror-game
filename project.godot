@@ -45,6 +45,7 @@ joypads/ignore_joypad_on_unfocused_application=true
 
 [rendering]
 
+limits/opengl/max_renderable_lights=256
 occlusion_culling/use_occlusion_culling=true
 rendering_device/driver.windows="vulkan"
 lights_and_shadows/multi_bounce_occlusion/enabled=true

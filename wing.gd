@@ -59,8 +59,12 @@ func _ready() -> void:
 		haunting()
 		if level == 4:
 			access.build_gate(self)
-			preload("res://laboratory.gd").new().build(self)
-		flush()
+			flush()
+			var lab := preload("res://laboratory.gd").new()
+			lab.build(self)
+			flush(lab.dressing.hardware(Color.WHITE,0.17,0.52,true))
+		else:
+			flush()
 
 func solid(p: Vector3, size: Vector3, tilt := 0.0) -> void:
 	var shape := BoxShape3D.new()
@@ -98,7 +102,7 @@ func cube_for(key: Vector2i) -> BoxMesh:
 		cubes[key] = cube
 	return cubes[key]
 
-func flush() -> void:
+func flush(finish: Material = null) -> void:
 	for key: Vector4i in batches:
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -111,6 +115,8 @@ func flush() -> void:
 			batch.set_instance_color(j,item[1])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
+		if finish and not key.x:
+			node.material_override = finish
 		body.add_child(node)
 	batches.clear()
 
