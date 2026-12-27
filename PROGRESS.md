@@ -22,3 +22,8 @@
 - Added one brass key per floor in Wing B (0905, 1008, 1103, 1206, 1302). Walk into each marked doorway to collect it. The HOME panel shows missing rooms and slides aside on the final pickup in any order. Keys persist until the scene restarts.
 - Extended floor 13 through an airlock into a deserted 1957 Soviet instrument gallery and observation room. The wet trail resumes beyond the glass. Three knocks sound from the window on the first approach. Hallway pursuers stay outside.
 - Godot 4.7.2 passed both headless scripts, check_lab.gd and check.gd. Checked unique pickups, blocked and open paths, return route, observation glass, side passage, one-shot trigger and existing caretaker tests. Isolated in-game audio bus peaks measured -15.7 dB (pickup), -19.5 dB (door) and -23.8 dB (knocks). Reviewed Compatibility renderer captures of the marked doorway, gate, airlock and lab. Godot 4.8 Forward+ lighting, optional ray tracing and listening by ear remain unverified.
+
+## Lab 13 interactions
+
+- Aim at a lab object within 2.25 m and press E. Both tape decks have working reels, push buttons and distinct recordings. All three instrument racks run needle sweeps. File 03 in the open drawer reveals a warning. Tapping the glass gets an answer and turns the chair, which can also be turned by hand. No interaction is required to leave.
+- Godot 4.7.2 passed check_controls.gd, check_lab.gd and check.gd. Tested both manual and automatic tape stops, the page, meters, glass, chair and out-of-range behavior. Isolated audio buses registered all eight cues. Reviewed a Compatibility movie capture with simulated E key events showing tape playback, meters, file and the chair response. Forward+ on 4.8 and listening by ear remain unverified.

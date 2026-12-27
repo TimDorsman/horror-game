@@ -13,10 +13,14 @@ const BLOOD := Color("511d17")
 var wing
 var rng := RandomNumberGenerator.new()
 var cylinders := {}
+var controls := preload("res://lab_controls.gd").new()
 
 
 func build(builder) -> void:
 	wing = builder
+	controls.name = "LabControls"
+	controls.player = wing.player
+	wing.body.add_child(controls)
 	rng.seed = 1957
 	wing.box(Vector3(0,-0.1,-17), Vector3(3.2,0.2,4), STEEL, true)
 	wing.box(Vector3(0,2.85,-17), Vector3(3.2,0.2,4), STEEL, true)
@@ -98,7 +102,7 @@ func build(builder) -> void:
 			trigger.set_deferred("monitoring",false))
 
 
-func cylinder(p: Vector3, radius: float, height: float, tint: Color, tilt := 0.0) -> void:
+func cylinder(p: Vector3, radius: float, height: float, tint: Color, tilt := 0.0, parent: Node3D = null) -> void:
 	var part := MeshInstance3D.new()
 	var key := [radius, height, tint]
 	if not cylinders.has(key):
@@ -106,7 +110,7 @@ func cylinder(p: Vector3, radius: float, height: float, tint: Color, tilt := 0.0
 	part.mesh = cylinders[key]
 	part.position = p
 	part.rotation.x = tilt
-	wing.body.add_child(part)
+	(parent if parent else wing.body).add_child(part)
 
 
 func make_cylinder(radius: float, height: float, tint: Color) -> CylinderMesh:
@@ -135,15 +139,24 @@ func bench(p: Vector3) -> void:
 	var deck := p+Vector3(-0.76,1.34,-0.1)
 	wing.box(deck,Vector3(1.24,0.72,0.54),BLACK)
 	wing.box(deck+Vector3(0,0,0.28),Vector3(1.14,0.63,0.045),TILE)
+	var reels: Array[Node3D] = []
 	for side in [-1,1]:
-		var hub := deck+Vector3(side*0.268,0.068,0.33)
-		cylinder(hub,0.214,0.06,BONE,PI/2)
+		var reel := Node3D.new()
+		reel.position = deck+Vector3(side*0.268,0.068,0.33)
+		wing.body.add_child(reel)
+		reels.append(reel)
+		cylinder(Vector3.ZERO,0.214,0.06,BONE,PI/2,reel)
 		for j in 3:
 			var angle := j*TAU/3
-			cylinder(hub+Vector3(cos(angle)*0.118,sin(angle)*0.118,0.032),0.052,0.01,BLACK,PI/2)
-		cylinder(hub+Vector3(0,0,0.04),0.043,0.05,STEEL,PI/2)
-	for i in 6:
-		wing.box(deck+Vector3(0.087*i-0.22,-0.23,0.32),Vector3(0.07,0.08,0.05),RUST if i==0 else BONE)
+			cylinder(Vector3(cos(angle)*0.118,sin(angle)*0.118,0.032),0.052,0.01,BLACK,PI/2,reel)
+		cylinder(Vector3(0,0,0.04),0.043,0.05,STEEL,PI/2,reel)
+	var button := Node3D.new()
+	button.position = deck+Vector3(-0.22,-0.23,0.35)
+	wing.body.add_child(button)
+	wing.prop(button,Vector3.ZERO,Vector3(0.07,0.08,0.08),RUST)
+	for i in range(1,6):
+		wing.box(deck+Vector3(0.087*i-0.22,-0.23,0.32),Vector3(0.07,0.08,0.05),BONE)
+	controls.recorder(deck,reels,button,p.x < 0)
 	for i in 7:
 		var vial := p+Vector3(0.28+(i%4)*0.31,0.98,-0.24+floori(i/4.0)*0.41)
 		var h := rng.randf_range(0.19,0.39)
@@ -153,6 +166,7 @@ func bench(p: Vector3) -> void:
 
 
 func rack(p: Vector3) -> void:
+	var needles: Array[Node3D] = []
 	wing.box(p+Vector3.UP*1.02,Vector3(1.17,2.04,0.74),STEEL,true)
 	for i in 3:
 		var panel := p+Vector3(0,0.4+0.64*i,0.38)
@@ -165,9 +179,12 @@ func rack(p: Vector3) -> void:
 			needle.position = dial+Vector3(0,-0.035,0.035)
 			needle.rotation.z = rng.randf_range(-0.94,0.94)
 			wing.body.add_child(needle)
+			needles.append(needle)
 			wing.prop(needle,Vector3(0,0.064,0),Vector3(0.014,0.13,0.01),BLACK)
 			cylinder(dial+Vector3(0,-0.26,0.022),0.051,0.077,BLACK,PI/2)
 		wing.box(panel+Vector3(0,-0.17,0.044),Vector3(0.065,0.04,0.04),AMBER,false,i==1)
+
+	controls.rack(p,needles)
 
 
 func observation() -> void:
@@ -198,15 +215,20 @@ func observation() -> void:
 	wing.solid(chair+Vector3.UP*0.57,Vector3(1.1,1.14,1.04))
 	cylinder(chair+Vector3.UP*0.08,0.54,0.16,STEEL)
 	cylinder(chair+Vector3.UP*0.4,0.15,0.59,BONE)
-	wing.box(chair+Vector3.UP*0.73,Vector3(0.86,0.2,0.96),BLACK)
-	wing.box(chair+Vector3(0,1.2,-0.45),Vector3(0.8,1,0.16),BLACK)
-	wing.box(chair+Vector3(0,1.69,-0.35),Vector3(0.47,0.26,0.21),BONE)
+	var swivel := Node3D.new()
+	swivel.name = "Chair"
+	swivel.position = chair
+	wing.body.add_child(swivel)
+	controls.observation(swivel,pane.position)
+	wing.prop(swivel,Vector3.UP*0.73,Vector3(0.86,0.2,0.96),BLACK)
+	wing.prop(swivel,Vector3(0,1.2,-0.45),Vector3(0.8,1,0.16),BLACK)
+	wing.prop(swivel,Vector3(0,1.69,-0.35),Vector3(0.47,0.26,0.21),BONE)
 	for s in [-1,1]:
-		wing.box(chair+Vector3(s*0.47,0.83,0),Vector3(0.06,0.43,0.06),BONE)
-		wing.box(chair+Vector3(s*0.47,1.04,0),Vector3(0.16,0.08,0.84),BONE)
-		wing.box(chair+Vector3(s*0.47,1.06,0.23),Vector3(0.18,0.15,0.09),RUST)
-		wing.box(chair+Vector3(s*0.26,0.49,0.43),Vector3(0.08,0.47,0.1),STEEL)
-		wing.box(chair+Vector3(s*0.26,0.28,0.62),Vector3(0.23,0.05,0.43),STEEL)
+		wing.prop(swivel,Vector3(s*0.47,0.83,0),Vector3(0.06,0.43,0.06),BONE)
+		wing.prop(swivel,Vector3(s*0.47,1.04,0),Vector3(0.16,0.08,0.84),BONE)
+		wing.prop(swivel,Vector3(s*0.47,1.06,0.23),Vector3(0.18,0.15,0.09),RUST)
+		wing.prop(swivel,Vector3(s*0.26,0.49,0.43),Vector3(0.08,0.47,0.1),STEEL)
+		wing.prop(swivel,Vector3(s*0.26,0.28,0.62),Vector3(0.23,0.05,0.43),STEEL)
 	var hood := chair+Vector3(0,2.54,0.57)
 	cylinder(hood+Vector3.UP*0.3,0.046,0.6,STEEL)
 	cylinder(hood,0.56,0.21,TILE)
@@ -243,7 +265,16 @@ func disarray() -> void:
 	wing.box(Vector3(2.36,0.77,-23.07),Vector3(0.26,0.04,0.08),BLACK)
 	for side in [-1,1]:
 		wing.box(Vector3(2.36+0.45*side,0.71,-23.45),Vector3(0.04,0.18,0.6),STEEL)
-	wing.box(Vector3(2.33,0.72,-23.4),Vector3(0.26,0.12,0.33),BONE,false,false,-0.25)
+	var folder := Node3D.new()
+	folder.position = Vector3(2.33,0.79,-23.4)
+	folder.rotation.y = -0.25
+	wing.body.add_child(folder)
+	wing.prop(folder,Vector3.ZERO,Vector3(0.29,0.06,0.35),RUST)
+	wing.prop(folder,Vector3.UP*0.033,Vector3(0.26,0.012,0.32),BONE)
+	for i in 5:
+		wing.prop(folder,Vector3(0,0.04,-0.07+i*0.03),Vector3(0.19,0.002,0.009),STEEL)
+	wing.prop(folder,Vector3(0.045,0.04,0.106),Vector3(0.105,0.002,0.047),BLOOD)
+	controls.dossier(folder)
 	for i in 4:
 		var pos := Vector3(1.37+i*0.24,0.09,-22.51+sin(i*2)*0.37)
 		cylinder(pos,0.076,0.24,RUST,PI/2)

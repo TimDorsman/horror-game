@@ -19,7 +19,9 @@ static func synthesize(cue: String) -> AudioStreamWAV:
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = 22050
 	var duration: float = {"step":0.29,"grab":2.46,"wet":0.54,"thunder":2.9,"hiss":0.65,
-		"key":0.54,"steel":2.35,"knock":1.8}[cue]
+		"key":0.54,"steel":2.35,"knock":1.8,
+		"switch":0.14,"tap":0.4,"swivel":1.75,"relay":1.6,"paper":0.34,
+		"tape_breath":4.8,"tape_knocks":4.2}[cue]
 	var bytes := PackedByteArray()
 	bytes.resize(2*int(duration*clip.mix_rate))
 	var rng := RandomNumberGenerator.new()
@@ -34,6 +36,30 @@ static func synthesize(cue: String) -> AudioStreamWAV:
 		mid += 0.23*(noise-mid)
 		var sample := 0.0
 		match cue:
+			"switch":
+				sample = (mid+0.38*sin(2750*t))*exp(-43*t)
+			"tap":
+				sample = (mid+0.6*sin(1600*t))*exp(-38*t)+0.23*sin(5180*t)*exp(-17*t)
+			"paper":
+				sample = (noise-mid)*0.27*pow(sin(29*t+low),4)*sin(PI*t/duration)
+			"swivel":
+				phase += TAU*(330+60*sin(6*t)+8*sin(75*t)+40*low)/clip.mix_rate
+				sample = (0.17*sin(phase)+0.07*sin(2.07*phase)+low)*sin(PI*t/duration)
+				sample += (mid+0.45*sin(530*t))*exp(-33*absf(t-1.64))
+			"relay":
+				sample = (mid+0.36*sin(1410*t))*exp(-45*absf(t-0.54))
+				sample += (mid*0.33+0.25*sin(628*t))*(1-smoothstep(0.52,0.65,t))
+				sample += (noise+0.3*sin(3100*t))*exp(-50*t)
+			"tape_breath", "tape_knocks":
+				sample = 0.058*(noise-mid)+0.12*low
+				if cue == "tape_breath":
+					var breath := pow(maxf(0,sin(3.4*t-0.8)),1.6)
+					sample += (mid-low)*0.67*breath + low*0.8*breath
+				else:
+					for strike in [0.79,1.08,1.83,3.54]:
+						var hit: float = t-strike
+						if hit >= 0:
+							sample += (0.47*sin(668*hit)+mid)*exp(-13*hit)
 			"key":
 				var strike := t if t < 0.085 else t-0.085
 				sample = (0.25*sin(10380*t)+0.19*sin(15820*t)+mid)*exp(-17*strike)
