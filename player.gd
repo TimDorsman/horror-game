@@ -1,5 +1,8 @@
 extends CharacterBody3D
 
+# Emit only on an audible contact, using actual movement after collisions and fatigue.
+signal footfall(at: Vector3, hearing_range: float)
+
 @export var walk_speed := 3.2
 @export var sprint_speed := 5.4
 @export var jump_speed := 4.2
@@ -69,6 +72,7 @@ func _physics_process(delta: float) -> void:
 		jump_sound.stream = landing
 		jump_sound.volume_db = -4.0
 		jump_sound.play()
+		footfall.emit(global_position, 12.0)
 		step_distance = 1.0
 		return
 	update_steps(delta)
@@ -87,6 +91,7 @@ func update_steps(delta: float) -> void:
 		foot.volume_db = lerpf(-9, -5, effort) + step_random.randf_range(-1, 1)
 		foot.pitch_scale = step_random.randf_range(0.94, 1.06) + 0.05 * effort
 		foot.play()
+		footfall.emit(global_position, lerpf(2.5, 10.0, effort))
 		next_foot = 1 - next_foot
 		step_distance += lerpf(1.38, 1.68, effort)
 

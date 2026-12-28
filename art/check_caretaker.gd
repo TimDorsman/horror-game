@@ -82,4 +82,6 @@ func run():
 	assert(not monster.visible)
 	print("Idle, chase, grip, lightning and cooldown passed")
 	await create_timer(0.8).timeout
+	scene.queue_free()
+	await create_timer(0.25).timeout
 	quit()

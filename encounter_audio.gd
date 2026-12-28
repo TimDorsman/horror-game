@@ -19,6 +19,7 @@ static func synthesize(cue: String) -> AudioStreamWAV:
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = 22050
 	var duration: float = {"step":0.29,"grab":2.46,"wet":0.54,"thunder":2.9,"hiss":0.65,
+		"notice":0.56,"sniff":1.25,
 		"key":0.54,"steel":2.35,"knock":1.8,
 		"switch":0.14,"tap":0.4,"swivel":1.75,"relay":1.6,"paper":0.34,
 		"tape_breath":4.8,"tape_knocks":4.2}[cue]
@@ -71,6 +72,21 @@ static func synthesize(cue: String) -> AudioStreamWAV:
 			"knock":
 				var hit := t if t < 0.29 else (t-0.29 if t < 1.04 else t-1.04)
 				sample = (1.3*mid+sin(735*hit))*exp(-20*hit)+0.27*sin(401*hit)*exp(-6*hit)
+			"notice":
+				# Canvas pulling taut, then a short dry click as the head cocks.
+				var pull := sin(PI*t/duration)
+				sample = (mid-low)*0.45*pull*pull
+				for beat in [0.09,0.19]:
+					var hit: float = t-beat
+					if hit >= 0:
+						sample += (mid+0.38*sin(1170*hit)+0.4*sin(620*hit))*exp(-58*hit)
+			"sniff":
+				# Two short nasal intakes while checking opposite sides of the hall.
+				phase += TAU*(710+80*sin(9*t)+60*low)/clip.mix_rate
+				for beat in [0.06,0.72]:
+					var draw: float = t-beat
+					var air := smoothstep(0,0.09,draw)*(1-smoothstep(0.1,0.44,draw))
+					sample += ((mid-low)*(0.65+0.24*sin(phase))+0.55*low+0.024*sin(phase))*air
 			"step":
 				sample = 0.65*sin(TAU*t*(90-105*t))*exp(-20*t)+mid*0.42*exp(-9*t)
 			"grab":

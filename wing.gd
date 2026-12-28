@@ -25,6 +25,7 @@ var lamps: Array[Flicker] = []
 var strips: Array[StandardMaterial3D] = []
 var figures: Array[Node3D] = []
 var caretakers: Array[Node3D] = []
+var doorways: Array[Vector3] = []
 var floating: Array[Node3D] = []
 var elapsed := 0.0
 var grain := NoiseTexture2D.new()
@@ -54,6 +55,7 @@ func _ready() -> void:
 		body.name = "Floor%d" % (9+i)
 		add_child(body)
 		body.position.y = i*STOREY
+		doorways = []
 		build_floor()
 		stairs()
 		haunting()
@@ -274,6 +276,8 @@ func flat(s: int,z: float,num: int) -> void:
 	if num == 1:
 		flip = -1
 	var door := z-1.1*flip
+	# Corridor turns for investigating sounds inside the flats.
+	doorways.append(Vector3(0, 0, door))
 	for k in [-1,1]:
 		var edge: float = z+3*k
 		var jamb: float = door+0.63*k
@@ -431,7 +435,9 @@ func haunting() -> void:
 		return
 	var caretaker := CARETAKER.instantiate() as Node3D
 	body.add_child(caretaker)
+	caretaker.doorways = doorways
 	caretakers.append(caretaker)
+	player.footfall.connect(caretaker.hear)
 	# The same end apartment changes on each return upstairs.
 	if level >= 2:
 		for j in 5:

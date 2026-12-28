@@ -49,3 +49,15 @@
 - Implemented the Wing B illness arc with a closed-door cough on 09, progressive symptoms on 10–13, sprint fatigue, C to delay a cough, Caretaker hearing, a changing isolation room, the matching A. Voronov wristband and record, and a voiced ending in 1301. E opens and closes the record. R restarts after the ending.
 - Verified with Godot 4.7.2 headless using `godot --headless --script res://art/check_ward.gd`. Captured door, dry, recovery, forced wet, echo and spoken audio on isolated buses, checked backtracking, exhaustion, C suppression, alert, E interaction and a full R restart with symptoms reset. Hall and rush tests passed their assertions. The rush test reported retained resources on exit. A rendered 4.8 playthrough and visual review of the hand and room remain.
 - Integrated with Lab 13 on main, preserving the gate and moving the 1301 sign beside it. Rechecked check_lab.gd, check_controls.gd and art/check_ward.gd successfully.
+
+## Wing B and Lab 13 design review
+
+- Reviewed the 1301 ending, HOME key gate, observation chair, journal and cough timing in the scripts. No gameplay or audio changes. Closing the patient record starts the ending independently of lab progress, and opening Block 03 hides the journal. Suggested linking the chair to the record and clarifying when the player commits to the ending.
+- Static review only. Playtest both routes with first-time players to check whether they understand the choice and the cough delay.
+
+## Wing B · Caretaker perception
+
+- Added ambush, stalking, listening, investigation, search and chase states. The Caretaker watches the door, hears movement and coughs, and checks the last reachable sighting or sound. It uses the hiding spot's turn and generated doorway positions to reach the hall and investigate a flat. Losing sight no longer adds hidden player positions to a pursuit trail. See [behavior and sources](art/Caretaker.md#how-the-caretaker-finds-you).
+- Added a head tilt, scanning movements, a slower gait, a short cloth pull and click, and two sniffing breaths. The player emits movement noise at the same instant as each step and landing. Added art/check_perception.gd and freed the main scene before the two existing Caretaker tests exit.
+- Godot 4.7.2 passed check.gd, art/check_perception.gd, art/check_caretaker.gd, art/check_rush.gd, art/check_ward.gd, check_controls.gd and check_lab.gd headlessly. Tested sight loss, a quiet blind spot, hearing through walls, search and reacquisition, walking into a flat, floor isolation, lightning, grip and camera recovery. Isolated audio peaks were 0.172 for the listening cue, 0.071 for the approach and 0.099 for the sniffs. The final test runs had no resource warnings.
+- Reviewed the separate 14-second Caretaker-AI.mp4 capture with sound and optional Dutch captions. It uses a staged player route and camera, steady lights, camera fill and reduced shadows in Compatibility. The game uses its usual lighting. Godot 4.8 Forward+ and playtesting the difficulty with first-time players remain unverified.

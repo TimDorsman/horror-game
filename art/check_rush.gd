@@ -101,4 +101,6 @@ func run():
 	await create_timer(0.6).timeout
 	assert(not monster.visible and not monster.shriek.playing and not monster.breath.playing)
 	print("Floor isolation passed")
+	scene.queue_free()
+	await create_timer(0.25).timeout
 	quit()

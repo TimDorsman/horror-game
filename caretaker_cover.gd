@@ -107,6 +107,13 @@ func clear_path(start: Vector3, end: Vector3, approach := false) -> bool:
 	return space.intersect_shape(query, 1).is_empty() and (approach or has_floor(start, end))
 
 
+func unobstructed(start: Vector3, end: Vector3) -> bool:
+	# Hearing and sight can pass over low furniture, a running body cannot.
+	ray.from = start
+	ray.to = end
+	return space.intersect_ray(ray).is_empty()
+
+
 func concealed(view: Vector3, point: Vector3) -> bool:
 	# A wall must cover the silhouette even if the player turns around.
 	# Sample the centre first so that exposed positions fail cheaply.
