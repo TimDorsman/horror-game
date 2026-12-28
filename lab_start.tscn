@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://main.tscn" id="1_game"]
+
+[sub_resource type="GDScript" id="LabStart"]
+script/source = "extends Node
+
+# F6 shortcut for testing the lab without changing normal progression.
+func _ready():
+	var wing = $NinthFloor/WingB
+	var lab = wing.get_node(\"Floor13/LabControls\")
+	wing.player.global_position = lab.to_global(Vector3(0,0.02,-18.95))
+"
+
+[node name="LabStart" type="Node"]
+script = SubResource("LabStart")
+
+[node name="NinthFloor" parent="." instance=ExtResource("1_game")]

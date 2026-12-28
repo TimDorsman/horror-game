@@ -54,6 +54,7 @@ func build(builder) -> void:
 	wing.box(Vector3(0,2.71,-16.8),Vector3(0.79,0.05,0.1),AMBER,false,true)
 	wing.lamp(Vector3(0,2.38,-16.8),AMBER,3.7,3.5)
 	observation()
+	controls.lock = controls.evidence.mount(wing,controls)
 	bench(Vector3(-3.4,0,-22.3))
 	bench(Vector3(3.4,0,-24.3))
 	rack(Vector3(4.05,0,-26.5))
@@ -147,6 +148,10 @@ func bench(p: Vector3) -> void:
 	wing.sign_text("М А Г  –  5 6",deck+Vector3(0,-0.109,0.31),0.032,0,BONE)
 	wing.box(deck+Vector3(0,-0.148,0.33),Vector3(0.64,0.009,0.013),RUST)
 	controls.recorder(deck,reels,button,p.x < 0)
+	if p.x<0:
+		wing.box(deck+Vector3(0,.026,.338),Vector3(.096,.166,.009),BONE)
+		wing.sign_text("7",deck+Vector3(0,.026,.346),.094,0,BLOOD)
+		trace_mark(wing.body,deck+Vector3(-.2,-.214,.398),Vector2(.23,.18))
 	for i in 4:
 		var vial := p+Vector3(0.12+i*0.29,0.98,-0.37)
 		var h := rng.randf_range(0.19,0.39)
@@ -185,6 +190,9 @@ func rack(p: Vector3) -> void:
 			wing.box(panel+Vector3(0,-0.026+j*0.041,0.023),Vector3(0.127,0.014,0.008),BLACK)
 	wing.sign_text("ВУ–57",p+Vector3(0,1.975,0.417),0.044,0,BONE)
 	controls.rack(p,needles)
+	trace_mark(wing.body,p+Vector3(.295,1.52,.484),Vector2(.38,.28))
+	wing.box(p+Vector3(0,1.33,.42),Vector3(.61,.084,.012),BONE)
+	wing.sign_text("6   /   ДО ПРИЗНАНИЯ",p+Vector3(0,1.33,.429),.038,0,BLOOD)
 
 
 func observation() -> void:
@@ -223,6 +231,8 @@ func observation() -> void:
 	wing.body.add_child(swivel)
 	controls.observation(swivel,pane.position)
 	dressing.upholster(swivel)
+	for side in [-1,1]:
+		trace_mark(swivel,Vector3(.432*side,1.091,.055),Vector2(.154,.235),-PI/2)
 	var hood := chair+Vector3(0,2.54,0.57)
 	cylinder(hood+Vector3.UP*0.3,0.046,0.6,STEEL)
 	cylinder(hood,0.56,0.21,TILE)
@@ -283,6 +293,7 @@ func disarray() -> void:
 	for i in 5:
 		wing.prop(folder,Vector3(0,0.04,-0.07+i*0.03),Vector3(0.19,0.002,0.009),STEEL)
 	wing.prop(folder,Vector3(0.045,0.04,0.106),Vector3(0.105,0.002,0.047),BLOOD)
+	trace_mark(folder,Vector3(-.037,.044,.02),Vector2(.19,.26),-PI/2)
 	controls.dossier(folder)
 	for i in 4:
 		var pos := Vector3(1.37+i*0.24,0.09,-22.51+sin(i*2)*0.37)
@@ -316,3 +327,17 @@ func disarray() -> void:
 		rubber.albedo_color = BLACK
 		cord.material = rubber
 		path.add_child(cord)
+
+# Place the marks on the object itself so the file carries its stain.
+func trace_mark(parent:Node3D,p:Vector3,size:Vector2,angle:=0.0):
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = QuadMesh.new()
+	mesh.mesh.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = preload("res://lab_assets/trace.png")
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = .62
+	mesh.material_override = mat
+	mesh.position = p
+	mesh.rotation.x = angle
+	parent.add_child(mesh)

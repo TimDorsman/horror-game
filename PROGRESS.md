@@ -37,3 +37,10 @@
 ## Lab 13 video tour
 
 - Recorded a 91-second in-engine camera tour in Godot 4.7.2 Compatibility with a soft camera fill, Dutch labels, 23 chapters, optional Dutch descriptions, game cues and additional room tone. Reviewed the door, supplies, instruments, file, window response and chair movement. Verified 1,820 video frames at 20 fps and a matching AAC track. The MP4 is delivered separately as Lab-13-Rondleiding.mp4. No gameplay changes or outstanding video work.
+
+## 2026-12-28 · Lab 13 evidence
+
+- Based on main 924c5a9c5b4712c60b0455582eb1c2f6e6fac303. Added four timed clues to tape 01, file 03, the observation glass and the three linked instrument racks. Added physical traces, Dutch lab prompts and notes, a J journal and a sliding keypad door in the existing left passage. The glass awards its clue only when the reply begins. The five HOME keys and the return route remain intact. Evidence resets with the scene.
+- Added lab_start.tscn for direct F6 testing, record_lab.gd for the guided camera and LAB-13.md for controls. The normal F5 start is unchanged.
+- Godot 4.7.2 passed check_controls.gd, check_lab.gd and check.gd. Checked missing, repeated and out-of-order clues, wrong and correct codes, cancel, Backspace, number row, keypad, collision before and after the slide, capsule routes and chair. All nine in-game audio buses had output, including the lock switch, relay and steel motor. The direct lab scene started headlessly. Godot 4.8 Forward+, hardware ray tracing and listening by ear remain unverified.
+- Verified the actual lab-start view and lock panel in Compatibility. Captured the in-engine solution with four clues, the door opening and the chair turn. The separate 50-second MP4 adds a three-second reading pause, low room tone, seven chapters and optional Dutch sound captions. The capture uses soft camera fill and disables floor 13 omni shadows for rendering, without changing game lighting.

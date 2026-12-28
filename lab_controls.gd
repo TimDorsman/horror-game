@@ -16,9 +16,12 @@ var prompt := Label.new()
 var page := PanelContainer.new()
 var reading: Target
 var focused: Target
+var evidence := preload("res://lab_evidence.gd").new()
+var lock: Target
 
 
 func _ready() -> void:
+	add_child(evidence)
 	var hud := CanvasLayer.new()
 	add_child(hud)
 	hud.add_child(prompt)
@@ -47,21 +50,22 @@ func _ready() -> void:
 	text.add_theme_color_override("default_color", Color("31291f"))
 	text.text = """[color=#852e1d][b]СОВ. СЕКРЕТНО                     НИИ–13[/b][/color]
 
-[b]OBSERVATION LOG    /    17 NOV 1957[/b]
+[b]DOSSIER 03    /    17 NOV 1957[/b]
 
-[code]01:12[/code]    Subject 03 removed from chair.
+[code]01:12[/code]    Twee polsbanden doorgesneden.
+              Proefpersoon 03 afgevoerd.
 
-[code]01:15[/code]    Tape 01 still picking up breathing.
+[code]01:15[/code]    Band 01 registreert ademhaling.
 
-[code]01:18[/code]    I tapped once on the glass.
-              Three knocks came back.
+[code]01:18[/code]    Ik tikte één keer op het glas.
+              Er werd drie keer teruggeklopt.
 
-[code]01:20[/code]    Bolted the chair to the floor.
-              It turned again.
+[code]01:20[/code]    Stroom uit. Stoel vastgeschroefd.
+              Hij draaide opnieuw.
 
-[color=#852e1d][b]Do not answer the glass.[/b][/color]
+[color=#852e1d][b]Geef geen antwoord op het glas.[/b][/color]
 
-[center][b]E[/b]    Put away[/center]"""
+[center][b]E[/b]    Opbergen[/center]"""
 	page.add_child(text)
 	page.hide()
 
@@ -116,13 +120,17 @@ func update_controls(captured: bool, pressed: bool) -> void:
 			reading.use.call()
 	elif pressed and focused and not focused.busy:
 		focused.use.call()
-	prompt.visible = focused != null and not focused.busy and not reading
+	var eye_pos := to_local(player.camera.global_position)
+	var inside := eye_pos.z < -18.7 and absf(eye_pos.y-1.6)<1.5
+	if evidence.opened: lock.busy = true
+	evidence.update_hud(inside and captured and not reading,focused == lock)
+	prompt.visible = focused != null and not focused.busy and not reading and not evidence.typing
 	if prompt.visible:
 		prompt.text = "[ E ]   " + focused.prompt
 
 
 func recorder(deck: Vector3, reels: Array[Node3D], button: Node3D, first: bool) -> void:
-	var title := "Play tape 01" if first else "Play tape 02"
+	var title := "Band 01 afspelen" if first else "Band 02 afspelen"
 	var item := target(deck + Vector3.BACK*0.1, Vector3(1.37,0.83,0.83), title)
 	var tape := sound(deck, "tape_breath" if first else "tape_knocks")
 	var click := sound(deck, "switch")
@@ -138,9 +146,10 @@ func recorder(deck: Vector3, reels: Array[Node3D], button: Node3D, first: bool) 
 			tape.stop()
 			stop.call()
 			return
-		item.prompt = "Stop tape"
+		item.prompt = "Band stoppen"
 		click.play()
 		tape.play()
+		if first: evidence.collect(evidence.TAPE)
 		create_tween().tween_property(button,"position:z",rest-0.045,0.08)
 		item.spin = create_tween().set_parallel()
 		for i in reels.size():
@@ -148,11 +157,12 @@ func recorder(deck: Vector3, reels: Array[Node3D], button: Node3D, first: bool) 
 
 
 func rack(p: Vector3, needles: Array[Node3D]) -> void:
-	var item := target(p+Vector3(0,1.04,0.34), Vector3(1.16,2,0.5), "Test meters")
+	var item := target(p+Vector3(0,1.04,0.34), Vector3(1.16,2,0.5), "Meters testen")
 	var relay := sound(p+Vector3.UP,"relay")
 	item.use = func():
 		item.busy = true
 		relay.play()
+		evidence.collect(evidence.METERS)
 		var sweep := create_tween().set_parallel()
 		for i in needles.size():
 			var needle := needles[i]
@@ -163,8 +173,8 @@ func rack(p: Vector3, needles: Array[Node3D]) -> void:
 
 
 func observation(chair: Node3D, glass: Vector3) -> void:
-	var pane := target(glass, Vector3(4,1.64,0.22), "Tap glass")
-	var seat := target(chair.position+Vector3.UP, Vector3(1.23,1.85,1.34), "Turn chair")
+	var pane := target(glass, Vector3(4,1.64,0.22), "Op het glas tikken")
+	var seat := target(chair.position+Vector3.UP, Vector3(1.23,1.85,1.34), "Stoel draaien")
 	var tap := sound(glass,"tap")
 	var answer := sound(chair.position+Vector3.UP,"knock")
 	var squeak := sound(chair.position+Vector3.UP*0.55,"swivel")
@@ -176,6 +186,7 @@ func observation(chair: Node3D, glass: Vector3) -> void:
 			tap.play()
 			motion.tween_interval(1.15)
 			motion.tween_callback(answer.play)
+			motion.tween_callback(evidence.collect.bind(evidence.GLASS))
 			motion.tween_interval(1.1)
 		motion.tween_callback(squeak.play)
 		motion.tween_property(chair,"rotation:y",PI,1.65).as_relative().set_trans(Tween.TRANS_SINE)
@@ -187,7 +198,7 @@ func observation(chair: Node3D, glass: Vector3) -> void:
 
 
 func dossier(folder: Node3D) -> void:
-	var item := target(folder.position,Vector3(0.9,0.39,0.74),"Read file 03")
+	var item := target(folder.position,Vector3(0.9,0.39,0.74),"Dossier 03 lezen")
 	var rustle := sound(folder.position,"paper")
 	item.use = func():
 		rustle.play()
@@ -195,6 +206,7 @@ func dossier(folder: Node3D) -> void:
 			reading = null
 			page.hide()
 			folder.show()
+			evidence.collect(evidence.FILE)
 		else:
 			reading = item
 			folder.hide()

@@ -37,6 +37,18 @@ func press():
 	await physics_frame
 
 
+func keypress(code:int):
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await process_frame
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await process_frame
+
+
 func run():
 	var scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
@@ -55,17 +67,22 @@ func run():
 			source.bus = cue
 	lab.set_physics_process(false)
 	await physics_frame
-	var left = await approach(-4.2,-20.7,Vector3(-4.16,1.4,-22),"Play tape 01")
+	var puzzle = lab.evidence
+	await approach(-4.46,-25.5,Vector3(-4.46,1.3,-26.85),"Code invoeren")
+	await press()
+	assert(not puzzle.typing and not puzzle.opened)
+	assert(player.test_move(player.global_transform,Vector3.FORWARD*3))
+	var left = await approach(-4.2,-20.7,Vector3(-4.16,1.4,-22),"Band 01 afspelen")
 	await press()
 	await create_timer(0.35).timeout
-	assert(left.prompt == "Stop tape" and left.spin.is_running())
+	assert(left.prompt == "Band stoppen" and left.spin.is_running())
 	await press()
-	assert(left.prompt == "Play tape 01")
-	var other = await approach(2.6,-22.3,Vector3(2.64,1.4,-24),"Play tape 02")
+	assert(left.prompt == "Band 01 afspelen")
+	var other = await approach(2.6,-22.3,Vector3(2.64,1.4,-24),"Band 02 afspelen")
 	await press()
 	await create_timer(0.4).timeout
-	assert(other.prompt == "Stop tape")
-	await approach(2.35,-22.3,Vector3(2.33,0.8,-23.4),"Read file 03")
+	assert(other.prompt == "Band stoppen")
+	await approach(2.35,-22.3,Vector3(2.33,0.8,-23.4),"Dossier 03 lezen")
 	await press()
 	await create_timer(0.45).timeout
 	assert(lab.page.visible)
@@ -75,13 +92,13 @@ func run():
 	await press()
 	assert(not lab.page.visible)
 	for x in [-3.0,2.85,4.05]:
-		var rack = await approach(x,-25.5,Vector3(x,1.5,-26),"Test meters")
+		var rack = await approach(x,-25.5,Vector3(x,1.5,-26),"Meters testen")
 		await press()
 		assert(rack.busy)
 		await create_timer(0.25).timeout
 	await create_timer(2.6).timeout
-	assert(other.prompt == "Play tape 02")
-	var pane = await approach(0,-25.5,Vector3(0,1.55,-27),"Tap glass")
+	assert(other.prompt == "Band 02 afspelen")
+	var pane = await approach(0,-25.5,Vector3(0,1.55,-27),"Op het glas tikken")
 	var chair = lab.get_node("../Chair")
 	lab.update_controls(false,true)
 	assert(not pane.busy and not lab.prompt.visible)
@@ -91,7 +108,27 @@ func run():
 	assert(absf(chair.rotation.y) > 0.1)
 	await create_timer(1.0).timeout
 	assert(not pane.busy and is_equal_approx(absf(chair.rotation.y),PI))
-	await approach(0,-28,Vector3(0,1.15,-29.63),"Turn chair")
+	assert(puzzle.found == [1,0,3,2])
+	await approach(-4.46,-25.5,Vector3(-4.46,1.3,-26.85),"Code invoeren")
+	await press()
+	assert(puzzle.typing)
+	for c in "1234": puzzle.digit(c)
+	assert(not puzzle.opened and puzzle.entry.is_empty())
+	assert(player.test_move(player.global_transform,Vector3.FORWARD*3))
+	await keypress(KEY_KP_9)
+	assert(puzzle.entry=="9")
+	await keypress(KEY_BACKSPACE)
+	assert(puzzle.entry.is_empty())
+	await keypress(KEY_2)
+	await press()
+	assert(not puzzle.typing)
+	await press()
+	assert(puzzle.entry.is_empty())
+	for code in [KEY_2,KEY_KP_7,KEY_3,KEY_6]: await keypress(code)
+	assert(puzzle.opened and puzzle.motor.playing)
+	await create_timer(2.1).timeout
+	assert(not player.test_move(player.global_transform,Vector3.FORWARD*3))
+	await approach(0,-28,Vector3(0,1.15,-29.63),"Stoel draaien")
 	await press()
 	await create_timer(1.9).timeout
 	assert(chair.basis.is_equal_approx(Basis.IDENTITY))

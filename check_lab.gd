@@ -62,6 +62,13 @@ func run() -> void:
 	assert(knock.playing)
 	assert(player.test_move(player.global_transform, Vector3.FORWARD*5))
 	place(Vector3(-4.45, 4 * wing.STOREY, -25))
+	assert(player.test_move(player.global_transform, Vector3.FORWARD*5))
+	var puzzle = wing.get_node("Floor13/LabControls").evidence
+	for i in [3,0,1,1,2]: puzzle.collect(i)
+	assert(puzzle.found.size()==4)
+	puzzle.begin()
+	for c in "2736": puzzle.digit(c)
+	await create_timer(2).timeout
 	assert(not player.test_move(player.global_transform, Vector3.FORWARD*5))
 	place(Vector3(0, 4 * wing.STOREY, -25))
 	assert(not player.test_move(player.global_transform, Vector3.BACK * 12))
