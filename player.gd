@@ -54,7 +54,10 @@ func _physics_process(delta: float) -> void:
 			jump_sound.stream = push_off
 			jump_sound.volume_db = -9.0
 			jump_sound.play()
-	var speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+	var running := Input.is_key_pressed(KEY_SHIFT) and direction != Vector3.ZERO
+	if illness:
+		running = illness.sprint(delta, running)
+	var speed := sprint_speed if running else walk_speed
 	var target := basis * direction.normalized() * speed
 	velocity.x = move_toward(velocity.x, target.x, 28.0 * delta)
 	velocity.z = move_toward(velocity.z, target.z, 28.0 * delta)
@@ -113,6 +116,7 @@ func make_step(tone: float, heel_gain := 0.50, scuff_gain := 1.0) -> AudioStream
 	sound.data = samples
 	return sound
 
+var illness: Node
 var held := false
 var rest_view: Transform3D
 

@@ -65,6 +65,7 @@ func _ready() -> void:
 			flush(lab.dressing.hardware(Color.WHITE,0.17,0.52,true))
 		else:
 			flush()
+	add_child(preload("res://illness.gd").new())
 
 func solid(p: Vector3, size: Vector3, tilt := 0.0) -> void:
 	var shape := BoxShape3D.new()
@@ -270,6 +271,8 @@ func stairs() -> void:
 func flat(s: int,z: float,num: int) -> void:
 	var kind := (num+level)%4
 	var flip := 1 if kind < 2 else -1
+	if num == 1:
+		flip = -1
 	var door := z-1.1*flip
 	for k in [-1,1]:
 		var edge: float = z+3*k
@@ -288,6 +291,11 @@ func flat(s: int,z: float,num: int) -> void:
 	box(Vector3(s*2.88,1,hinge),Vector3(0.08,0.08,0.27),Color("bd944a"))
 	if num == access.ROOMS[level]:
 		access.mount_key(self, s, door, hinge, flip)
+	if level == 0 and num == 7:
+		box(Vector3(-1.8,1.1,door),Vector3(0.1,2.2,1.2),TIMBER,true)
+	if num == 1:
+		patient_room()
+		return
 	# Separate the sleeping alcove from the living area.
 	wall(s*5.28,z+1.04*flip,0.14,3.87)
 	wall(s*9,z,0.17,6)
@@ -450,6 +458,7 @@ func haunting() -> void:
 			chair(Vector3(sin(j*2.7),0,8-j*2.35),1,true)
 		for j in 5:
 			watcher(Vector3((j-2)*0.63,0,-13.6))
+		sign_text("←  1301",Vector3(-1.31,1.65,-14.87),0.14)
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -506,3 +515,47 @@ func _physics_process(delta: float) -> void:
 		var struck := flash.visible and (not monster.visible or monster.global_position.distance_to(flash.global_position)<flash.omni_range)
 		monster.encounter(delta, player, same_floor and here.z > -15, struck)
 
+
+func patient_room() -> void:
+	wall(-9,-12,0.17,6)
+	box(Vector3(-5.4,0,-12),Vector3(7,0.02,5.8),Color("726657"))
+	box(Vector3(-8.88,1.85,-12),Vector3(0.07,1.7,2.6),COLD.darkened(0.65),false,true)
+	for j in range(-3,4):
+		box(Vector3(-8.8,1.85,-12+j*0.42),Vector3(0.055,1.84,0.055),IRON)
+	lamp(Vector3(-8,2,-12),COLD,3,5)
+	var seat := Vector3(-4.9,0,-12)
+	var table := preload("res://illness.gd").FILE
+	lamp(table+Vector3.UP*2.15,WARM if level < 3 else COLD,5,4.4)
+	if level < 3:
+		chair(seat,-1,false)
+		if level > 0:
+			box(seat+Vector3.UP*0.51,Vector3(0.33,0.022,0.22),PLASTER,false,false,0.3)
+		if level == 2:
+			for i in 5:
+				box(seat+Vector3(0.04*i-0.09,0.524,sin(i)*0.045),Vector3(0.055,0.004,0.04),RED,false,false,i)
+	else:
+		box(seat+Vector3.UP*0.43,Vector3(1.05,0.09,2.23),IRON,true)
+		box(seat+Vector3.UP*0.58,Vector3(1,0.22,2.16),PLASTER,true)
+		box(seat+Vector3(0,0.71,-0.77),Vector3(0.81,0.16,0.41),PLASTER)
+		box(seat+Vector3(0,0.69,0.38),Vector3(1.02,0.12,1.44),ENAMEL[0])
+		for end in [-1,1]:
+			for side in [-1,1]:
+				box(seat+Vector3(side*0.5,0.54,end*1.1),Vector3(0.045,1.08,0.045),IRON)
+			for h in [0.87,1.06]:
+				box(seat+Vector3(0,h,end*1.1),Vector3(1.03,0.04,0.04),IRON)
+		sign_text("WARD   B    /    ISOLATION",Vector3(-4.9,1.95,-14.87),0.16)
+	if level >= 2:
+		box(table+Vector3.UP*0.42,Vector3(1,0.84,0.62),TIMBER,true)
+		for j in 3:
+			var bottle := table + Vector3(-0.4+0.12*j,0.84,-0.1+j*0.09)
+			box(bottle+Vector3.UP*0.09,Vector3(0.09,0.18,0.09),Color("66381c"))
+			box(bottle+Vector3.UP*0.19,Vector3(0.06,0.03,0.06),IRON)
+			box(bottle+Vector3.UP*0.075,Vector3(0.092,0.06,0.092),PLASTER)
+	if level >= 3:
+		box(table+Vector3(0.16,0.858,0),Vector3(0.36,0.035,0.46),PLASTER)
+		box(table+Vector3(0.16,0.88,-0.14),Vector3(0.3,0.008,0.045),RED)
+	if level == 4:
+		sign_text("013",table+Vector3(0,1.28,-0.91),0.24)
+		sign_text("ISOLATION   /   013",Vector3(-1.66,1.65,-12.63),0.12,PI/2)
+		for j in 13:
+			box(Vector3(-5.38,0.08+0.124*j,-14.88),Vector3(6.96,0.12,0.02),ENAMEL[0],false,false)

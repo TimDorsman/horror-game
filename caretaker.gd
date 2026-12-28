@@ -11,6 +11,8 @@ const Cover = preload("res://caretaker_cover.gd")
 @onready var mask: MeshInstance3D = $Figure/Torso/Mask
 @onready var fill: OmniLight3D = $Figure/MaskFill
 @onready var jaw := mask.find_blend_shape_by_name("Drawn")
+var alert := 0.0
+var listening := 0.0
 var grip := -1.0
 var cooldown := 0.0
 var next_breath := 0.0
@@ -115,6 +117,7 @@ func choose_cover(player, target: Vector3) -> void:
 	show()
 
 func vanish(player, delay: float) -> void:
+	alert = 0
 	if grip >= 0:
 		player.release_grip()
 		tendrils.reset()
@@ -153,6 +156,14 @@ func grapple(player, delta: float) -> void:
 	player.struggle(mask.global_position,grip)
 	if grip > 0.34:
 		tendrils.writhe(grip-0.34,mask.to_local(player.camera.global_position))
+
+func hear_cough(player, loud: bool) -> void:
+	var offset: Vector3 = player.global_position - global_position
+	if visible and not hunting and absf(offset.y) < 1.15 and offset.length() < (15 if loud else 10):
+		alert = 4.0 if loud else 3.0
+		next_search = alert
+		listening = 0.8
+
 
 func encounter(delta: float, player, same_floor: bool, lightning: bool) -> void:
 	cooldown = maxf(0,cooldown-delta)
@@ -197,7 +208,14 @@ func encounter(delta: float, player, same_floor: bool, lightning: bool) -> void:
 			next_breath = randf_range(4.5,6.4)
 		var phase := breath.get_playback_position() if breath.playing else 0.0
 		pose(smoothstep(0.8,1.8,phase)-smoothstep(1.8,2.5,phase),sin(phase*52)*exp(-absf(phase-1.88)*13),0)
-		if distance > Cover.RUSH_RANGE or not cover.clear_path(global_position, target):
+		if alert > 0:
+			alert = maxf(0, alert - delta)
+			if listening > 0:
+				listening -= delta
+				mask.rotation.y += 0.6 * smoothstep(0, 0.8, listening)
+				if distance > Cover.RUSH_RANGE:
+					return
+		if distance > (9.0 if alert > 0 else Cover.RUSH_RANGE) or not cover.clear_path(global_position, target):
 			return
 		hunting = true
 		fill.show()
