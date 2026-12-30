@@ -88,7 +88,7 @@ func update_steps(delta: float) -> void:
 	step_distance -= distance
 	if step_distance <= 0.0:
 		var foot := feet[next_foot]
-		foot.volume_db = lerpf(-9, -5, effort) + step_random.randf_range(-1, 1)
+		foot.volume_db = lerpf(-21, -17, effort) + step_random.randf_range(-1, 1)
 		foot.pitch_scale = step_random.randf_range(0.94, 1.06) + 0.05 * effort
 		foot.play()
 		footfall.emit(global_position, lerpf(2.5, 10.0, effort))

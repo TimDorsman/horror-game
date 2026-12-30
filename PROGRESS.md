@@ -61,3 +61,7 @@
 - Added a head tilt, scanning movements, a slower gait, a short cloth pull and click, and two sniffing breaths. The player emits movement noise at the same instant as each step and landing. Added art/check_perception.gd and freed the main scene before the two existing Caretaker tests exit.
 - Godot 4.7.2 passed check.gd, art/check_perception.gd, art/check_caretaker.gd, art/check_rush.gd, art/check_ward.gd, check_controls.gd and check_lab.gd headlessly. Tested sight loss, a quiet blind spot, hearing through walls, search and reacquisition, walking into a flat, floor isolation, lightning, grip and camera recovery. Isolated audio peaks were 0.172 for the listening cue, 0.071 for the approach and 0.099 for the sniffs. The final test runs had no resource warnings.
 - Reviewed the separate 14-second Caretaker-AI.mp4 capture with sound and optional Dutch captions. It uses a staged player route and camera, steady lights, camera fill and reduced shadows in Compatibility. The game uses its usual lighting. Godot 4.8 Forward+ and playtesting the difficulty with first-time players remain unverified.
+
+## 2026-12-30
+
+- Lowered player walking and sprinting by 12 dB without changing the footfall signal. Godot 4.8 passed art/check_perception.gd, including repeated steps and hearing through walls. Final loudness remains a playtest judgment.
